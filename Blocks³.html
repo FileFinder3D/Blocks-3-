@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blocks³ — Block Palette Generator</title>
+<style>
+  :root {
+    --bg: #101411; --panel: #19211c; --panel2: #202b24; --line: #344238;
+    --text: #edf5ee; --muted: #a2b2a5; --accent: #9be564; --accent2: #d1ff9e;
+    --danger: #ff8c83; --shadow: 0 18px 50px #0006;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    background: radial-gradient(ellipse at 15% 0%, #263c2a 0, transparent 36%), var(--bg);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  header { max-width: 1180px; margin: auto; padding: 34px 24px 22px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .logo { width:48px; height:48px; display:grid; place-items:center; background:#27352a; border:1px solid #526b4b; color:#172016; border-radius:14px; box-shadow:0 7px 22px #0004; overflow:hidden; }
+  .logo img { width:42px; height:42px; object-fit:contain; image-rendering:pixelated; }
+  h1 { font-size: clamp(25px,4vw,36px); letter-spacing:-1.5px; margin:0; line-height:1; }
+  h1 sup { color:var(--accent); font-size:.52em; top:-.65em; position:relative; margin-left:1px; }
+  .tagline { color:var(--muted); margin:7px 0 0; font-size:13px; }
+  .top-actions { display:flex; gap:9px; flex-wrap:wrap; }
+  button, input, select { font:inherit; }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:10px 14px; border-radius:10px; font-weight:650; transition:.15s ease; }
+  button:hover { border-color:var(--accent); transform:translateY(-1px); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#172016; }
+  button.subtle { background:transparent; }
+  main { max-width:1180px; margin:auto; padding:0 24px 48px; display:grid; grid-template-columns: minmax(0,1.45fr) minmax(300px,.85fr); gap:20px; }
+  .panel { background:linear-gradient(145deg,#1d2821,#171e19); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; }
+  .panel-head { padding:20px 22px 15px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  h2 { margin:0; font-size:16px; letter-spacing:.1px; }
+  .hint { color:var(--muted); font-size:12px; margin-top:5px; }
+  .panel-body { padding:20px 22px 22px; }
+  .palette-title { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .palette-title input { min-width:0; width:60%; max-width:320px; background:transparent; color:var(--text); border:0; border-bottom:1px solid var(--line); padding:7px 2px; font-size:18px; font-weight:750; outline:none; }
+  .palette-title input:focus { border-color:var(--accent); }
+  .count { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:12px; }
+  .swatch { border:1px solid var(--line); background:#121914; border-radius:13px; overflow:hidden; min-width:0; }
+  .swatch-color { height:94px; position:relative; background:var(--swatch); }
+  .swatch-color::after { content:""; position:absolute; inset:0; background:linear-gradient(135deg,#ffffff22,transparent 55%,#0003); pointer-events:none; }
+  .swatch-meta { padding:10px; }
+  .swatch-name { font-size:13px; font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .swatch-hex { font:11px ui-monospace,monospace; color:var(--muted); margin-top:4px; }
+  .swatch-tools { display:flex; gap:6px; margin-top:9px; }
+  .swatch-tools button { flex:1; padding:6px 4px; font-size:11px; border-radius:7px; }
+  .swatch-tools .remove { color:var(--danger); }
+  .empty { border:1px dashed #526457; color:var(--muted); text-align:center; padding:40px 18px; border-radius:13px; grid-column:1/-1; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  label { display:block; color:var(--muted); font-size:12px; font-weight:650; margin-bottom:6px; }
+  input[type="text"], input[type="search"], select { width:100%; background:#111813; border:1px solid var(--line); border-radius:9px; color:var(--text); padding:10px 11px; outline:none; }
+  input:focus, select:focus { border-color:var(--accent); }
+  .color-row { display:flex; align-items:center; gap:10px; background:#111813; border:1px solid var(--line); padding:5px 9px; border-radius:9px; height:41px; }
+  input[type="color"] { width:34px; height:28px; border:0; padding:0; background:transparent; cursor:pointer; }
+  #hexInput { border:0; background:transparent; color:var(--text); font:12px ui-monospace,monospace; width:100%; outline:none; }
+
+  .picker-layout { display:grid; grid-template-columns: minmax(150px,1fr) minmax(130px,1fr); gap:14px; align-items:center; }
+  .wheel-wrap { min-width:0; text-align:center; }
+  #hueWheel { display:block; width:100%; max-width:240px; height:auto; margin:auto; cursor:crosshair; touch-action:manipulation; }
+  .wheel-caption,.square-caption { color:var(--muted); font-size:9px; letter-spacing:1px; font-weight:800; margin-top:5px; }
+  .sv-square { width:100%; aspect-ratio:1; position:relative; border-radius:9px; overflow:hidden; cursor:crosshair; border:1px solid #ffffff35; touch-action:none; background-color:hsl(95,25%,50%); background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent); }
+  .square-marker { position:absolute; width:14px; height:14px; border:2px solid white; outline:1px solid #172016; border-radius:50%; transform:translate(-50%,-50%); left:65%; top:45%; box-shadow:0 1px 4px #0009; pointer-events:none; }
+  .square-caption { display:flex; justify-content:space-between; font-size:8px; letter-spacing:.5px; }
+  .hex-row { display:flex; align-items:end; gap:8px; margin-top:14px; }
+  .color-preview { width:35px; height:39px; border-radius:8px; border:1px solid #ffffff45; flex:none; background:#78916a; }
+  .hex-field { min-width:0; flex:1; }
+  .hex-field label { margin-bottom:5px; }
+  .hex-field input { font:12px ui-monospace,monospace; letter-spacing:.5px; }
+  #hexApply { height:39px; padding:0 11px; font-size:12px; }
+
+  #exportJson { background:#f0a04b; border-color:#ffc078; color:#24170b; }
+  #exportJson:hover { background:#ffb45f; }
+  #importJson { background:#8fca78; border-color:#b4e59d; color:#142313; box-shadow:0 3px 12px #75b85a25; }
+  #importJson:hover { background:#a4dc8b; border-color:#c7f0b3; }
+  .base-colours { margin-top:18px; padding:14px; border:1px solid var(--line); border-radius:12px; background:#111813; }
+  .base-colours-head { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:10px; }
+  .base-colours-head strong { font-size:12px; letter-spacing:.4px; }
+  .base-colours-head span { color:var(--muted); font-size:10px; }
+  .base-row { display:grid; grid-template-columns:repeat(20,minmax(0,1fr)); gap:3px; }
+  .base-row + .base-row { margin-top:5px; }
+  .base-chip { min-width:0; height:23px; border:1px solid #ffffff22; border-radius:4px; padding:0; }
+  .base-chip:hover { transform:translateY(-2px); outline:2px solid #fff; outline-offset:1px; }
+  .base-row-label { color:var(--muted); font-size:9px; margin:8px 0 4px; letter-spacing:.7px; }
+  .search-blocks { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
+  .search-results { display:grid; gap:7px; margin-top:10px; }
+  .search-result { display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:9px; background:#111813; border:1px solid var(--line); border-radius:9px; padding:7px; }
+  .result-colour { width:34px; height:34px; border-radius:6px; border:1px solid #ffffff30; }
+  .result-name { font-size:12px; font-weight:700; }
+  .result-hex { color:var(--muted); font:10px ui-monospace,monospace; margin-top:3px; }
+  .search-result button { padding:7px 9px; font-size:10px; }
+  .search-empty { color:var(--muted); font-size:11px; padding:12px; border:1px dashed #526457; border-radius:9px; text-align:center; }
+  .search-note { color:var(--muted); font-size:10px; line-height:1.45; margin-top:8px; }
+  @media(max-width:520px) { .base-row { grid-template-columns:repeat(10,minmax(0,1fr)); } .base-chip { height:20px; } }
+
+  @media(max-width:420px) { .picker-layout { grid-template-columns:1fr 1fr; gap:9px; } }
+  .add-row { display:flex; gap:9px; margin-top:14px; }
+  .add-row button { flex:1; }
+  .presets { display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+  .presets button { font-size:11px; padding:7px 9px; color:var(--muted); }
+
+
+
+  .create-palette-button { margin-top:12px; width:100%; }
+  .clear-build-button { margin-top:8px; width:100%; }
+  .create-palette-button:disabled { opacity:.42; cursor:not-allowed; transform:none; }
+  .build-card { display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px; border:1px solid var(--accent); border-radius:10px; background:#17231a; min-width:0; }
+  .build-card button { padding:6px 8px; font-size:10px; }
+  .palette-mosaic { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; overflow:hidden; border-radius:12px; background:#0d120e; }
+  .palette-mosaic-tile { min-width:0; aspect-ratio:1.35; overflow:hidden; background-size:cover; background-position:center; }
+  .palette-mosaic-tile img { width:100%; height:100%; object-fit:cover; display:block; image-rendering:pixelated; }
+  .palette-mosaic-tile .fallback { width:100%; height:100%; }
+  .inventory-panel { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
+  .inventory-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .inventory-head h2 { font-size:15px; }
+  .inventory-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:9px; }
+  /* Keep the block catalogue compact and give it a visible, draggable scrollbar. */
+  #inventoryGrid { max-height:460px; overflow-y:auto; overflow-x:hidden; padding:2px 8px 2px 2px; scrollbar-width:auto; scrollbar-color:#78916f #111813; scrollbar-gutter:stable; }
+  #inventoryGrid::-webkit-scrollbar { width:14px; }
+  #inventoryGrid::-webkit-scrollbar-track { background:#111813; border:1px solid #344638; border-radius:10px; }
+  #inventoryGrid::-webkit-scrollbar-thumb { background:#78916f; border:3px solid #111813; border-radius:10px; }
+  #inventoryGrid::-webkit-scrollbar-thumb:hover { background:#9bb58f; }
+  .inventory-item { display:grid; grid-template-columns:42px minmax(0,1fr); gap:8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:10px; background:#111813; min-width:0; }
+  .inventory-colour { width:42px; height:42px; border-radius:7px; border:1px solid #ffffff30; }
+  .inventory-item-name { font-size:11px; font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .inventory-item-hex { color:var(--muted); font:9px ui-monospace,monospace; margin-top:3px; }
+  .inventory-item-actions { display:flex; gap:5px; grid-column:1/-1; }
+  .inventory-item-actions button { flex:1; padding:6px 5px; font-size:10px; }
+  .inventory-item-actions button:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+  .inventory-empty { color:var(--muted); font-size:11px; padding:14px; border:1px dashed #526457; border-radius:9px; text-align:center; }
+  .theme-palettes { margin-top:20px; padding-top:17px; border-top:1px solid var(--line); }
+  .theme-palettes-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:11px; }
+  .theme-palettes-head strong { font-size:12px; letter-spacing:.5px; }
+  .theme-palettes-head span { font-size:10px; color:var(--muted); }
+  .theme-row { padding:10px; margin-bottom:9px; border:1px solid var(--line); border-radius:11px; background:#111813; }
+  .theme-row-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .theme-name { font-size:12px; font-weight:800; letter-spacing:.3px; }
+  .theme-use { padding:6px 9px; font-size:10px; border-radius:7px; }
+  .theme-swatches { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+  .theme-swatch { min-width:0; padding:0; border-radius:6px; overflow:hidden; background:#202b24; }
+  .theme-swatch img { display:block; width:100%; aspect-ratio:1.12; object-fit:cover; image-rendering:pixelated; }
+  .theme-swatch span { display:block; font:8px ui-monospace,monospace; padding:4px 1px; color:var(--muted); }
+
+  .tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+  .tools button { font-size:12px; }
+  .footer-note { color:var(--muted); font-size:11px; line-height:1.5; margin-top:16px; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%,20px); opacity:0; background:var(--accent2); color:#182117; padding:10px 16px; border-radius:10px; font-size:13px; font-weight:750; transition:.2s; pointer-events:none; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  @media(max-width:800px) { main { grid-template-columns:1fr; } header { align-items:flex-start; flex-direction:column; } .top-actions { width:100%; } }
+  @media(max-width:420px) { main,header { padding-left:14px; padding-right:14px; } .panel-head,.panel-body { padding-left:15px; padding-right:15px; } .form-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo" aria-label="Minecraft Loom inventory texture" title="Loom">
+      <img src="https://blockrender.dev/render/item/loom.png?size=128" alt="Minecraft Loom block inventory icon">
+    </div>
+    <div><h1>Blocks<sup>3</sup></h1><p class="tagline">Build a palette. Find your next block combination.</p></div>
+  </div>
+  <div class="top-actions">
+    <button id="importJson" type="button">Import palette ↓</button>
+    <button class="primary" id="exportJson" type="button">Export palette ↑</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Block palette workspace</h2><div class="hint">Choose blocks, then create and manage your finished texture palette.</div></div>
+    </div>
+    <div class="panel-body">
+      <div class="inventory-head">
+        <div><h2>Create Table</h2><div class="hint">Choose 4–8 blocks from your inventory, then combine them into one texture rectangle.</div></div>
+        <span class="count" id="buildCount">0 / 8 selected</span>
+      </div>
+      <div class="inventory-grid" id="buildGrid"></div>
+      <div class="inventory-empty" id="buildEmpty">Your Create Table is empty. Add blocks from your inventory below.</div>
+      <button id="createPalette" class="primary create-palette-button" type="button" disabled>Create palette from 4–8 blocks</button>
+      <button id="clearBuildTable" class="clear-build-button" type="button" disabled>Clear blocks</button>
+
+      <div class="inventory-panel">
+        <div class="palette-title">
+          <div><h2>Your finished block palette</h2><div class="hint">Your finished texture palette appears here after you create it.</div></div>
+          <button id="copyHex">Copy hex codes</button>
+        </div>
+        <div class="palette-title">
+          <input id="paletteName" type="text" value="My Block Palette" aria-label="Palette name">
+          <span class="count" id="count">0 blocks</span>
+        </div>
+        <div class="swatches" id="swatches"></div>
+        <div class="tools">
+          <button id="sortColors">Sort by colour</button>
+          <button id="shuffle">Shuffle order</button>
+          <button id="clear">Clear palette</button>
+        </div>
+      </div>
+      <div class="inventory-panel">
+        <div class="inventory-head">
+          <div><h2>My block inventory</h2><div class="hint">Java Edition full-cube blocks from the Creative Inventory. Add any of them to the Create Table.</div></div>
+          <span class="count" id="inventoryCount">0 blocks</span>
+        </div>
+        <div class="inventory-grid" id="inventoryGrid"></div>
+        <div class="inventory-empty" id="inventoryEmpty">Your Java full-cube block catalogue will appear here.</div>
+      </div>
+      <p class="footer-note">Tip: use the colour picker to match blocks from your game, or add your own block names and colours. Your palette stays in this page while it is open; export it as a JSON file to keep a copy.</p>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="panel-head"><div><h2>Add a block</h2><div class="hint">Create a block and save it to your inventory.</div></div></div>
+    <div class="panel-body">
+      <div>
+        <label for="blockName">BLOCK NAME</label>
+        <input id="blockName" type="text" placeholder="e.g. Mossy Stone Bricks" maxlength="42">
+      </div>
+      <div style="margin-top:13px">
+        <label>COLOUR PICKER</label>
+        <div class="picker-layout">
+          <div class="wheel-wrap">
+            <canvas id="hueWheel" width="240" height="240" aria-label="Segmented colour wheel"></canvas>
+            <div class="wheel-caption">HUE</div>
+          </div>
+          <div class="square-wrap">
+            <div id="svSquare" class="sv-square" role="slider" tabindex="0" aria-label="Saturation and brightness selector">
+              <span id="squareMarker" class="square-marker"></span>
+            </div>
+            <div class="square-caption"><span>WHITE</span><span>PURE HUE</span><span>BLACK</span></div>
+          </div>
+        </div>
+        <div class="hex-row">
+          <div id="colorPreview" class="color-preview"></div>
+          <div class="hex-field"><label for="hexInput">HEX CODE</label><input id="hexInput" type="text" value="#78916a" maxlength="7" spellcheck="false" aria-label="Hex colour code"></div>
+          <button id="hexApply" type="button">Apply</button>
+        </div>
+        <input id="blockColor" type="color" value="#78916a" hidden>
+        <div class="base-colours">
+          <div class="base-colours-head"><strong>BASE COLOUR MAP</strong><span>Opposite hues line up vertically</span></div>
+          <div class="base-row" id="baseRowTop" aria-label="Base colour hues"></div>
+          <div class="base-row" id="baseRowBottom" aria-label="Opposite base colour hues"></div>
+        </div>
+      </div>
+      <div class="add-row"><button class="primary" id="addBlock">＋ Save block to inventory</button></div>
+      <div class="search-blocks">
+        <label for="blockSearchHex">FIND BLOCKS BY HEX COLOUR</label>
+        <div class="hex-row" style="margin-top:0">
+          <div class="color-preview" id="searchPreview" style="background:#78916a"></div>
+          <div class="hex-field"><input id="blockSearchHex" type="search" value="" maxlength="7" spellcheck="false" aria-label="Search blocks by hex colour" placeholder="#RRGGBB"></div>
+          <button id="searchBlocks" type="button">Search</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+        <p class="search-note">Closest full-cube block colour matches appear first. Colours are estimates until original Minecraft textures are supplied.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast">Copied!</div>
+<script>
+const $ = id => document.getElementById(id);
+let blocks = [];
+let inventory = [];
+let buildTable = [];
+
+// Temporary search catalogue. These are visual estimates until texture files are supplied.
+const blockCatalogue = [{"name":"Stone","color":"#7D7D7D"},{"name":"Smooth Stone","color":"#888888"},{"name":"Cobblestone","color":"#777777"},{"name":"Mossy Cobblestone","color":"#68745A"},{"name":"Stone Bricks","color":"#7A7A7A"},{"name":"Cracked Stone Bricks","color":"#777777"},{"name":"Chiseled Stone Bricks","color":"#777777"},{"name":"Mossy Stone Bricks","color":"#6F795F"},{"name":"Granite","color":"#986B5B"},{"name":"Polished Granite","color":"#986F60"},{"name":"Diorite","color":"#C3C1B9"},{"name":"Polished Diorite","color":"#C7C5BD"},{"name":"Andesite","color":"#888783"},{"name":"Polished Andesite","color":"#898985"},{"name":"Calcite","color":"#D9D6D0"},{"name":"Tuff","color":"#77776F"},{"name":"Polished Tuff","color":"#77766F"},{"name":"Tuff Bricks","color":"#77766E"},{"name":"Chiseled Tuff","color":"#77766F"},{"name":"Chiseled Tuff Bricks","color":"#77766F"},{"name":"Dripstone Block","color":"#8E6B53"},{"name":"Deepslate","color":"#505050"},{"name":"Cobbled Deepslate","color":"#555555"},{"name":"Polished Deepslate","color":"#4E4E4E"},{"name":"Deepslate Bricks","color":"#505050"},{"name":"Cracked Deepslate Bricks","color":"#505050"},{"name":"Deepslate Tiles","color":"#414141"},{"name":"Cracked Deepslate Tiles","color":"#414141"},{"name":"Chiseled Deepslate","color":"#4A4A4A"},{"name":"Basalt","color":"#555555"},{"name":"Smooth Basalt","color":"#4B4B4B"},{"name":"Polished Basalt","color":"#555555"},{"name":"Blackstone","color":"#29252B"},{"name":"Gilded Blackstone","color":"#3C3030"},{"name":"Polished Blackstone","color":"#302C32"},{"name":"Polished Blackstone Bricks","color":"#302C32"},{"name":"Cracked Polished Blackstone Bricks","color":"#302C32"},{"name":"Chiseled Polished Blackstone","color":"#302C32"},{"name":"End Stone","color":"#D8D5A0"},{"name":"End Stone Bricks","color":"#D3D09A"},{"name":"Purpur Block","color":"#A77BA7"},{"name":"Purpur Pillar","color":"#A77BA7"},{"name":"Oak Log","color":"#9A7447"},{"name":"Stripped Oak Log","color":"#B99A6A"},{"name":"Oak Wood","color":"#927044"},{"name":"Stripped Oak Wood","color":"#B99A6A"},{"name":"Oak Planks","color":"#B18A55"},{"name":"Spruce Log","color":"#59402B"},{"name":"Stripped Spruce Log","color":"#76583B"},{"name":"Spruce Wood","color":"#59402B"},{"name":"Stripped Spruce Wood","color":"#76583B"},{"name":"Spruce Planks","color":"#765638"},{"name":"Birch Log","color":"#D5C99A"},{"name":"Stripped Birch Log","color":"#CFC19A"},{"name":"Birch Wood","color":"#D5C99A"},{"name":"Stripped Birch Wood","color":"#CFC19A"},{"name":"Birch Planks","color":"#C6B27A"},{"name":"Jungle Log","color":"#9A6844"},{"name":"Stripped Jungle Log","color":"#A9825A"},{"name":"Jungle Wood","color":"#9A6844"},{"name":"Stripped Jungle Wood","color":"#A9825A"},{"name":"Jungle Planks","color":"#B58A55"},{"name":"Acacia Log","color":"#A65F42"},{"name":"Stripped Acacia Log","color":"#A65F42"},{"name":"Acacia Wood","color":"#A65F42"},{"name":"Stripped Acacia Wood","color":"#A65F42"},{"name":"Acacia Planks","color":"#B56B45"},{"name":"Dark Oak Log","color":"#3D2B1D"},{"name":"Stripped Dark Oak Log","color":"#65472D"},{"name":"Dark Oak Wood","color":"#3D2B1D"},{"name":"Stripped Dark Oak Wood","color":"#65472D"},{"name":"Dark Oak Planks","color":"#493322"},{"name":"Mangrove Log","color":"#65372F"},{"name":"Stripped Mangrove Log","color":"#805044"},{"name":"Mangrove Wood","color":"#65372F"},{"name":"Stripped Mangrove Wood","color":"#805044"},{"name":"Mangrove Planks","color":"#743C32"},{"name":"Cherry Log","color":"#6E4441"},{"name":"Stripped Cherry Log","color":"#B88783"},{"name":"Cherry Wood","color":"#6E4441"},{"name":"Stripped Cherry Wood","color":"#B88783"},{"name":"Cherry Planks","color":"#D5A0A0"},{"name":"Pale Oak Log","color":"#B5A58A"},{"name":"Stripped Pale Oak Log","color":"#C9B99B"},{"name":"Pale Oak Wood","color":"#B5A58A"},{"name":"Stripped Pale Oak Wood","color":"#C9B99B"},{"name":"Pale Oak Planks","color":"#C9B99B"},{"name":"Crimson Stem","color":"#653A45"},{"name":"Stripped Crimson Stem","color":"#8B626D"},{"name":"Crimson Hyphae","color":"#653A45"},{"name":"Stripped Crimson Hyphae","color":"#8B626D"},{"name":"Warped Stem","color":"#315B5B"},{"name":"Stripped Warped Stem","color":"#3C7775"},{"name":"Warped Hyphae","color":"#315B5B"},{"name":"Stripped Warped Hyphae","color":"#3C7775"},{"name":"Block of Bamboo","color":"#B9A64F"},{"name":"Block of Stripped Bamboo","color":"#C8B96D"},{"name":"Bamboo Planks","color":"#C6B05E"},{"name":"Bamboo Mosaic","color":"#C6B05E"},{"name":"Grass Block","color":"#78934A"},{"name":"Dirt","color":"#866044"},{"name":"Coarse Dirt","color":"#79553D"},{"name":"Rooted Dirt","color":"#806044"},{"name":"Podzol","color":"#76523A"},{"name":"Mycelium","color":"#71636C"},{"name":"Mud","color":"#4E4038"},{"name":"Packed Mud","color":"#876B55"},{"name":"Mud Bricks","color":"#866B55"},{"name":"Clay","color":"#9A9A91"},{"name":"Gravel","color":"#827E79"},{"name":"Sand","color":"#D8CD91"},{"name":"Red Sand","color":"#B66C36"},{"name":"Sandstone","color":"#D8C58A"},{"name":"Chiseled Sandstone","color":"#D6C18A"},{"name":"Cut Sandstone","color":"#D8C58A"},{"name":"Smooth Sandstone","color":"#DCCB9A"},{"name":"Red Sandstone","color":"#B66C36"},{"name":"Chiseled Red Sandstone","color":"#B66C36"},{"name":"Cut Red Sandstone","color":"#B66C36"},{"name":"Smooth Red Sandstone","color":"#C17B46"},{"name":"Snow Block","color":"#F0F3F5"},{"name":"Ice","color":"#A6C9D8"},{"name":"Packed Ice","color":"#8EB8D0"},{"name":"Blue Ice","color":"#6EACD2"},{"name":"Moss Block","color":"#617B3A"},{"name":"Pale Moss Block","color":"#8A9B6A"},{"name":"Coal Ore","color":"#77766F"},{"name":"Deepslate Coal Ore","color":"#4D4D4D"},{"name":"Iron Ore","color":"#9B806C"},{"name":"Deepslate Iron Ore","color":"#65564D"},{"name":"Copper Ore","color":"#A66D4F"},{"name":"Deepslate Copper Ore","color":"#665047"},{"name":"Gold Ore","color":"#B99A42"},{"name":"Deepslate Gold Ore","color":"#70603D"},{"name":"Redstone Ore","color":"#985C56"},{"name":"Deepslate Redstone Ore","color":"#704744"},{"name":"Emerald Ore","color":"#4E9B63"},{"name":"Deepslate Emerald Ore","color":"#47735B"},{"name":"Lapis Lazuli Ore","color":"#526DAD"},{"name":"Deepslate Lapis Lazuli Ore","color":"#465779"},{"name":"Diamond Ore","color":"#65BDB6"},{"name":"Deepslate Diamond Ore","color":"#4B8581"},{"name":"Nether Gold Ore","color":"#A77A3F"},{"name":"Nether Quartz Ore","color":"#B5A69A"},{"name":"Block of Coal","color":"#202020"},{"name":"Block of Iron","color":"#D5D5D5"},{"name":"Block of Copper","color":"#B96E4B"},{"name":"Block of Gold","color":"#F5C94A"},{"name":"Block of Redstone","color":"#A8322A"},{"name":"Block of Emerald","color":"#28A65A"},{"name":"Block of Lapis Lazuli","color":"#244B9B"},{"name":"Block of Diamond","color":"#5DD5CC"},{"name":"Block of Netherite","color":"#443D3B"},{"name":"Block of Raw Iron","color":"#BBA58A"},{"name":"Block of Raw Copper","color":"#A66C4C"},{"name":"Block of Raw Gold","color":"#D9AF45"},{"name":"Ancient Debris","color":"#655044"},{"name":"Block of Amethyst","color":"#9060B4"},{"name":"Netherrack","color":"#713B3B"},{"name":"Crimson Nylium","color":"#8B3E45"},{"name":"Warped Nylium","color":"#28645E"},{"name":"Soul Sand","color":"#514039"},{"name":"Soul Soil","color":"#493B34"},{"name":"Bone Block","color":"#D9D0B5"},{"name":"Nether Wart Block","color":"#762B35"},{"name":"Warped Wart Block","color":"#176C66"},{"name":"Shroomlight","color":"#E5A45B"},{"name":"Glowstone","color":"#D9B66B"},{"name":"Magma Block","color":"#8D3F28"},{"name":"Obsidian","color":"#211B35"},{"name":"Crying Obsidian","color":"#39234E"},{"name":"Dried Kelp Block","color":"#4A4A28"},{"name":"Hay Bale","color":"#C7A52F"},{"name":"Honeycomb Block","color":"#D99A32"},{"name":"Slime Block","color":"#83B75C"},{"name":"Honey Block","color":"#D99B32"},{"name":"Sponge","color":"#D5C85B"},{"name":"Wet Sponge","color":"#A99A43"},{"name":"Melon","color":"#8CA34A"},{"name":"Pumpkin","color":"#C77A32"},{"name":"Jack o'Lantern","color":"#D88A32"},{"name":"Carved Pumpkin","color":"#C77A32"},{"name":"Bee Nest","color":"#B28A4F"},{"name":"Beehive","color":"#B18A4D"},{"name":"Froglight (Ochre)","color":"#D6C878"},{"name":"Froglight (Verdant)","color":"#8DBB79"},{"name":"Froglight (Pearlescent)","color":"#D4B3D2"},{"name":"Sculk","color":"#123B45"},{"name":"Sculk Catalyst","color":"#244C56"},{"name":"Sculk Shrieker","color":"#193F4A"},{"name":"Sculk Sensor","color":"#234B55"},{"name":"Calibrated Sculk Sensor","color":"#254B55"},{"name":"Resin Block","color":"#C66B35"},{"name":"Block of Resin","color":"#C66B35"},{"name":"Crafting Table","color":"#8C6942"},{"name":"Furnace","color":"#777777"},{"name":"Blast Furnace","color":"#6D6D6D"},{"name":"Smoker","color":"#6F5B49"},{"name":"Note Block","color":"#8C6442"},{"name":"Jukebox","color":"#765332"},{"name":"Bookshelf","color":"#A77A45"},{"name":"Chiseled Bookshelf","color":"#9B754C"},{"name":"Loom","color":"#B59A6A"},{"name":"Cartography Table","color":"#9A7348"},{"name":"Fletching Table","color":"#9B744B"},{"name":"Smithing Table","color":"#4D4D4D"},{"name":"Target","color":"#C7C2B8"},{"name":"Observer","color":"#777777"},{"name":"Dispenser","color":"#777777"},{"name":"Dropper","color":"#777777"},{"name":"Piston","color":"#9B8A65"},{"name":"Sticky Piston","color":"#8D9B57"},{"name":"TNT","color":"#B94A3D"},{"name":"Redstone Lamp","color":"#B88B4C"},{"name":"Crafter","color":"#777777"},{"name":"Respawn Anchor","color":"#382C46"},{"name":"Lodestone","color":"#82796C"},{"name":"End Portal Frame","color":"#617A56"},{"name":"Glass","color":"#C5D8D8"},{"name":"Tinted Glass","color":"#4D5360"},{"name":"White Wool","color":"#E3E3DC"},{"name":"White Concrete","color":"#CCCCC5"},{"name":"White Concrete Powder","color":"#FFFFF8"},{"name":"White Terracotta","color":"#9E9E9B"},{"name":"White Glazed Terracotta","color":"#9E9E9B"},{"name":"White Stained Glass","color":"#B5B5B1"},{"name":"Light Gray Wool","color":"#9A9A94"},{"name":"Light Gray Concrete","color":"#8A8A85"},{"name":"Light Gray Concrete Powder","color":"#B0B0AA"},{"name":"Light Gray Terracotta","color":"#6B6B69"},{"name":"Light Gray Glazed Terracotta","color":"#6B6B69"},{"name":"Light Gray Stained Glass","color":"#7A7A77"},{"name":"Gray Wool","color":"#464949"},{"name":"Gray Concrete","color":"#3E4141"},{"name":"Gray Concrete Powder","color":"#505353"},{"name":"Gray Terracotta","color":"#313232"},{"name":"Gray Glazed Terracotta","color":"#313232"},{"name":"Gray Stained Glass","color":"#383A3A"},{"name":"Black Wool","color":"#1D1D20"},{"name":"Black Concrete","color":"#19191D"},{"name":"Black Concrete Powder","color":"#212125"},{"name":"Black Terracotta","color":"#151516"},{"name":"Black Glazed Terracotta","color":"#151516"},{"name":"Black Stained Glass","color":"#18181A"},{"name":"Brown Wool","color":"#694B37"},{"name":"Brown Concrete","color":"#5E412D"},{"name":"Brown Concrete Powder","color":"#785B47"},{"name":"Brown Terracotta","color":"#493D35"},{"name":"Brown Glazed Terracotta","color":"#493D35"},{"name":"Brown Stained Glass","color":"#534236"},{"name":"Red Wool","color":"#963838"},{"name":"Red Concrete","color":"#872929"},{"name":"Red Concrete Powder","color":"#AB5050"},{"name":"Red Terracotta","color":"#684242"},{"name":"Red Glazed Terracotta","color":"#684242"},{"name":"Red Stained Glass","color":"#774040"},{"name":"Orange Wool","color":"#D3833B"},{"name":"Orange Concrete","color":"#BD6E26"},{"name":"Orange Concrete Powder","color":"#F1A35D"},{"name":"Orange Terracotta","color":"#927254"},{"name":"Orange Glazed Terracotta","color":"#927254"},{"name":"Orange Stained Glass","color":"#A8784E"},{"name":"Yellow Wool","color":"#E0C753"},{"name":"Yellow Concrete","color":"#CAB03D"},{"name":"Yellow Concrete Powder","color":"#FFE676"},{"name":"Yellow Terracotta","color":"#9C9162"},{"name":"Yellow Glazed Terracotta","color":"#9C9162"},{"name":"Yellow Stained Glass","color":"#B3A35F"},{"name":"Lime Wool","color":"#81B134"},{"name":"Lime Concrete","color":"#6F9F23"},{"name":"Lime Concrete Powder","color":"#9BCB51"},{"name":"Lime Terracotta","color":"#677B48"},{"name":"Lime Glazed Terracotta","color":"#677B48"},{"name":"Lime Stained Glass","color":"#708D43"},{"name":"Green Wool","color":"#536932"},{"name":"Green Concrete","color":"#485E27"},{"name":"Green Concrete Powder","color":"#627842"},{"name":"Green Terracotta","color":"#404932"},{"name":"Green Glazed Terracotta","color":"#404932"},{"name":"Green Stained Glass","color":"#465333"},{"name":"Cyan Wool","color":"#419691"},{"name":"Cyan Concrete","color":"#328782"},{"name":"Cyan Concrete Powder","color":"#59ABA7"},{"name":"Cyan Terracotta","color":"#466866"},{"name":"Cyan Glazed Terracotta","color":"#466866"},{"name":"Cyan Stained Glass","color":"#457775"},{"name":"Light Blue Wool","color":"#6E9ECE"},{"name":"Light Blue Concrete","color":"#5A89B9"},{"name":"Light Blue Concrete Powder","color":"#8EBDEB"},{"name":"Light Blue Terracotta","color":"#687B8F"},{"name":"Light Blue Glazed Terracotta","color":"#687B8F"},{"name":"Light Blue Stained Glass","color":"#6B87A4"},{"name":"Blue Wool","color":"#3A4F98"},{"name":"Blue Concrete","color":"#2B4088"},{"name":"Blue Concrete Powder","color":"#5267AE"},{"name":"Blue Terracotta","color":"#434C69"},{"name":"Blue Glazed Terracotta","color":"#434C69"},{"name":"Blue Stained Glass","color":"#414E79"},{"name":"Purple Wool","color":"#7F539D"},{"name":"Purple Concrete","color":"#70448D"},{"name":"Purple Concrete Powder","color":"#976CB3"},{"name":"Purple Terracotta","color":"#614F6D"},{"name":"Purple Glazed Terracotta","color":"#614F6D"},{"name":"Purple Stained Glass","color":"#6B517D"},{"name":"Magenta Wool","color":"#BF5199"},{"name":"Magenta Concrete","color":"#AC3E86"},{"name":"Magenta Concrete Powder","color":"#DA6FB6"},{"name":"Magenta Terracotta","color":"#855875"},{"name":"Magenta Glazed Terracotta","color":"#855875"},{"name":"Magenta Stained Glass","color":"#985782"},{"name":"Pink Wool","color":"#D58EA8"},{"name":"Pink Concrete","color":"#BF7892"},{"name":"Pink Concrete Powder","color":"#F3AEC7"},{"name":"Pink Terracotta","color":"#947781"},{"name":"Pink Glazed Terracotta","color":"#947781"},{"name":"Pink Stained Glass","color":"#A97F8F"},{"name":"Terracotta","color":"#985F4D"},{"name":"Block of Copper","color":"#B96E4B"},{"name":"Cut Copper","color":"#B87550"},{"name":"Chiseled Copper","color":"#B87550"},{"name":"Exposed Copper","color":"#9A9274"},{"name":"Cut Exposed Copper","color":"#9A9274"},{"name":"Chiseled Exposed Copper","color":"#9A9274"},{"name":"Weathered Copper","color":"#66866C"},{"name":"Cut Weathered Copper","color":"#66866C"},{"name":"Chiseled Weathered Copper","color":"#66866C"},{"name":"Oxidized Copper","color":"#4D9B86"},{"name":"Cut Oxidized Copper","color":"#4D9B86"},{"name":"Chiseled Oxidized Copper","color":"#4D9B86"},{"name":"Waxed Block of Copper","color":"#BD805B"},{"name":"Cut Waxed Copper","color":"#BD805B"},{"name":"Chiseled Waxed Copper","color":"#BD805B"},{"name":"Waxed Exposed Copper","color":"#A79A7C"},{"name":"Cut Waxed Exposed Copper","color":"#A79A7C"},{"name":"Chiseled Waxed Exposed Copper","color":"#A79A7C"},{"name":"Waxed Weathered Copper","color":"#78927A"},{"name":"Cut Waxed Weathered Copper","color":"#78927A"},{"name":"Chiseled Waxed Weathered Copper","color":"#78927A"},{"name":"Waxed Oxidized Copper","color":"#5BA994"},{"name":"Cut Waxed Oxidized Copper","color":"#5BA994"},{"name":"Chiseled Waxed Oxidized Copper","color":"#5BA994"},{"name":"Bricks","color":"#9E5545"},{"name":"Nether Bricks","color":"#3F2529"},{"name":"Red Nether Bricks","color":"#4C2528"},{"name":"Cracked Nether Bricks","color":"#45282B"},{"name":"Chiseled Nether Bricks","color":"#45282B"},{"name":"Quartz Block","color":"#E6E1D7"},{"name":"Chiseled Quartz Block","color":"#E5E0D6"},{"name":"Quartz Bricks","color":"#E6E1D7"},{"name":"Quartz Pillar","color":"#E6E1D7"},{"name":"Smooth Quartz Block","color":"#EAE6DE"},{"name":"Prismarine","color":"#6C9B8A"},{"name":"Prismarine Bricks","color":"#6FAD9B"},{"name":"Dark Prismarine","color":"#315D52"},{"name":"Resin Bricks","color":"#B85E32"},{"name":"Chiseled Resin Bricks","color":"#B85E32"},{"name":"Bedrock","color":"#555555"},{"name":"Budding Amethyst","color":"#9270B4"},{"name":"Brown Mushroom Block","color":"#96714E"},{"name":"Red Mushroom Block","color":"#B94B43"},{"name":"Mushroom Stem","color":"#D5CCB4"},{"name":"Barrel","color":"#91683F"},{"name":"Tube Coral Block","color":"#315D9B"},{"name":"Dead Tube Coral Block","color":"#817B70"},{"name":"Brain Coral Block","color":"#C77B9D"},{"name":"Dead Brain Coral Block","color":"#817B70"},{"name":"Bubble Coral Block","color":"#A65B9A"},{"name":"Dead Bubble Coral Block","color":"#817B70"},{"name":"Fire Coral Block","color":"#C75D39"},{"name":"Dead Fire Coral Block","color":"#817B70"},{"name":"Horn Coral Block","color":"#D7B94E"},{"name":"Dead Horn Coral Block","color":"#817B70"},{"name":"White Shulker Box","color":"#C8C8C1"},{"name":"Orange Shulker Box","color":"#B9773C"},{"name":"Magenta Shulker Box","color":"#A84D89"},{"name":"Light Blue Shulker Box","color":"#668DB5"},{"name":"Yellow Shulker Box","color":"#C5B050"},{"name":"Lime Shulker Box","color":"#749C35"},{"name":"Pink Shulker Box","color":"#BB8096"},{"name":"Gray Shulker Box","color":"#3D4040"},{"name":"Light Gray Shulker Box","color":"#878782"},{"name":"Cyan Shulker Box","color":"#3E8480"},{"name":"Purple Shulker Box","color":"#714D8A"},{"name":"Blue Shulker Box","color":"#384A85"},{"name":"Brown Shulker Box","color":"#5C4433"},{"name":"Green Shulker Box","color":"#4A5C2F"},{"name":"Red Shulker Box","color":"#843636"},{"name":"Black Shulker Box","color":"#19191C"}];
+// Start with the complete Creative Inventory full-cube catalogue.
+inventory = blockCatalogue.map(block => ({...block}));
+// Use the actual Java Edition Loom inventory render, not a flat colour placeholder.
+const loomInventoryTexture = "https://blockrender.dev/render/item/loom.png?size=128";
+const loomBlock = inventory.find(block => block.name === "Loom");
+if (loomBlock) loomBlock.image = loomInventoryTexture;
+
+
+function renderBaseColours() {
+  const top=$("baseRowTop"), bottom=$("baseRowBottom");
+  top.innerHTML=""; bottom.innerHTML="";
+  const count=20;
+  for(let i=0;i<count;i++) {
+    const h=i*360/count;
+    const topHex=hsvToHex(h,0.98,1.00);
+    const bottomHex=hsvToHex((h+180)%360,0.98,1.00);
+    [[top,topHex,h],[bottom,bottomHex,(h+180)%360]].forEach(([host,hex,hueValue])=>{
+      const chip=document.createElement("button");
+      chip.className="base-chip"; chip.style.background=hex;
+      chip.title=`${Math.round(hueValue)}° · ${hex.toUpperCase()}`;
+      chip.setAttribute("aria-label",`Select ${hex}`);
+      chip.onclick=()=>{({h:hue,s:saturation,v:brightness}=hexToHsv(hex));syncPicker();};
+      host.append(chip);
+    });
+  }
+}
+function toast(message) {
+  $("toast").textContent=message; $("toast").classList.add("show");
+  clearTimeout(toast.timer); toast.timer=setTimeout(()=>$("toast").classList.remove("show"),1700);
+}
+function validHex(value) { return /^#[0-9a-fA-F]{6}$/.test(value); }
+
+let hue = 95, saturation = 0.25, brightness = 0.57;
+const wheel = $("hueWheel"), wheelCtx = wheel.getContext("2d");
+function drawWheel() {
+  const cx=120, cy=120, outer=116, inner=78, slices=24;
+  wheelCtx.clearRect(0,0,240,240);
+  for(let i=0;i<slices;i++) {
+    const start=(i/slices)*Math.PI*2-Math.PI/2+0.012;
+    const end=((i+1)/slices)*Math.PI*2-Math.PI/2-0.012;
+    wheelCtx.beginPath(); wheelCtx.arc(cx,cy,outer,start,end); wheelCtx.arc(cx,cy,inner,end,start,true); wheelCtx.closePath();
+    wheelCtx.fillStyle=`hsl(${i*360/slices}, 92%, 55%)`; wheelCtx.fill();
+  }
+  wheelCtx.beginPath(); wheelCtx.arc(cx,cy,inner-2,0,Math.PI*2); wheelCtx.fillStyle="#19211c"; wheelCtx.fill();
+  const a=(hue/360)*Math.PI*2-Math.PI/2, r=(inner+outer)/2;
+  wheelCtx.beginPath(); wheelCtx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,7,0,Math.PI*2);
+  wheelCtx.fillStyle="#fff"; wheelCtx.fill(); wheelCtx.lineWidth=2; wheelCtx.strokeStyle="#172016"; wheelCtx.stroke();
+}
+function hsvToHex(h,s,v) {
+  const c=v*s, x=c*(1-Math.abs((h/60)%2-1)), m=v-c;
+  let r=0,g=0,b=0;
+  if(h<60)[r,g,b]=[c,x,0]; else if(h<120)[r,g,b]=[x,c,0]; else if(h<180)[r,g,b]=[0,c,x];
+  else if(h<240)[r,g,b]=[0,x,c]; else if(h<300)[r,g,b]=[x,0,c]; else [r,g,b]=[c,0,x];
+  return "#"+[r,g,b].map(n=>Math.round((n+m)*255).toString(16).padStart(2,"0")).join("");
+}
+function hexToHsv(hex) {
+  const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0;
+  if(d) { if(max===r)h=60*(((g-b)/d)%6); else if(max===g)h=60*((b-r)/d+2); else h=60*((r-g)/d+4); }
+  return {h:(h+360)%360,s:max===0?0:d/max,v:max};
+}
+function syncPicker() {
+  const hex=hsvToHex(hue,saturation,brightness);
+  $("hexInput").value=hex.toUpperCase(); $("blockColor").value=hex;
+  $("colorPreview").style.background=hex;
+  $("svSquare").style.backgroundColor=`hsl(${hue},100%,50%)`;
+  $("squareMarker").style.left=(saturation*100)+"%";
+  $("squareMarker").style.top=((1-brightness)*100)+"%";
+  drawWheel();
+}
+function chooseHue(event) {
+  const rect=wheel.getBoundingClientRect(), x=(event.clientX-rect.left)*240/rect.width-120, y=(event.clientY-rect.top)*240/rect.height-120;
+  const radius=Math.hypot(x,y); if(radius<70||radius>126)return;
+  let angle=(Math.atan2(y,x)*180/Math.PI+90+360)%360;
+  const step=15; hue=(Math.floor(angle/step)+0.5)*step;
+  syncPicker();
+}
+function chooseSV(event) {
+  const rect=$("svSquare").getBoundingClientRect();
+  saturation=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+  brightness=1-Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+  syncPicker();
+}
+wheel.addEventListener("pointerdown",chooseHue);
+$("svSquare").addEventListener("pointerdown",e=>{chooseSV(e);e.currentTarget.setPointerCapture(e.pointerId);});
+$("svSquare").addEventListener("pointermove",e=>{if(e.buttons)chooseSV(e);});
+$("hexApply").onclick=()=>{
+  const value=$("hexInput").value.trim();
+  if(!validHex(value)){toast("Use a hex code like #78A36B.");return;}
+  ({h:hue,s:saturation,v:brightness}=hexToHsv(value));syncPicker();toast("Colour applied!");
+};
+$("hexInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("hexApply").click();});
+$("hexInput").addEventListener("change",()=>{if(validHex($("hexInput").value.trim()))$("hexApply").click();});
+syncPicker();
+renderBaseColours();
+
+function colourDistance(hexA,hexB) {
+  const a=[1,3,5].map(i=>parseInt(hexA.slice(i,i+2),16));
+  const b=[1,3,5].map(i=>parseInt(hexB.slice(i,i+2),16));
+  // Weighted RGB distance gives a useful approximation of perceived similarity.
+  const rMean=(a[0]+b[0])/2;
+  return Math.sqrt((2+rMean/256)*(a[0]-b[0])**2+4*(a[1]-b[1])**2+(2+(255-rMean)/256)*(a[2]-b[2])**2);
+}
+function runBlockSearch() {
+  let query=$("blockSearchHex").value.trim();
+  if(/^\w{6}$/.test(query)) query="#"+query;
+  if(!validHex(query)) {toast("Enter a HEX colour like #78916A.");return;}
+  query=query.toLowerCase();
+  $("blockSearchHex").value=query.toUpperCase();
+  $("searchPreview").style.background=query;
+  const matches=[...blockCatalogue].sort((a,b)=>colourDistance(query,a.color)-colourDistance(query,b.color)).slice(0,8);
+  const host=$("searchResults"); host.innerHTML="";
+  matches.forEach(block=>{
+    const row=document.createElement("div"); row.className="search-result";
+    const swatch=document.createElement("div"); swatch.className="result-colour"; swatch.style.background=block.color;
+    const info=document.createElement("div");
+    const name=document.createElement("div"); name.className="result-name"; name.textContent=block.name;
+    const hex=document.createElement("div"); hex.className="result-hex"; hex.textContent=block.color.toUpperCase();
+    info.append(name,hex);
+    const add=document.createElement("button"); add.textContent="＋ Save to inventory";
+    add.onclick=()=>{
+      if(!inventory.some(item=>item.name===block.name && item.color===block.color)){
+        inventory.push({name:block.name,color:block.color});
+        renderInventory();
+        toast(block.name+" saved to inventory!");
+      } else toast("That block is already in your inventory.");
+    };
+    row.append(swatch,info,add); host.append(row);
+  });
+}
+$("searchBlocks").onclick=runBlockSearch;
+$("blockSearchHex").addEventListener("keydown",e=>{if(e.key==="Enter")runBlockSearch();});
+$("blockSearchHex").addEventListener("input",e=>{
+  const value=e.target.value.trim();
+  if(validHex(value)) $("searchPreview").style.background=value;
+});
+
+
+function renderBuildTable() {
+  const host=$("buildGrid");
+  host.innerHTML="";
+  $("buildCount").textContent=`${buildTable.length} / 8 selected`;
+  $("buildEmpty").style.display=buildTable.length?"none":"block";
+  $("createPalette").disabled=buildTable.length<4 || buildTable.length>8;
+  $("clearBuildTable").disabled=buildTable.length===0;
+  buildTable.forEach((item,index)=>{
+    const card=document.createElement("div"); card.className="build-card";
+    const colour=document.createElement("div"); colour.className="inventory-colour";
+    if(item.image){colour.style.backgroundImage=`url("${item.image}")`;colour.style.backgroundSize="contain";colour.style.backgroundRepeat="no-repeat";colour.style.backgroundPosition="center";colour.style.backgroundColor="#111813";}
+    else colour.style.background=item.color;
+    const info=document.createElement("div");
+    const name=document.createElement("div"); name.className="inventory-item-name"; name.textContent=item.name;
+    const hex=document.createElement("div"); hex.className="inventory-item-hex"; hex.textContent=item.color.toUpperCase();
+    info.append(name,hex);
+    const remove=document.createElement("button"); remove.textContent="Remove";
+    remove.onclick=()=>{buildTable.splice(index,1);renderInventory();};
+    card.append(colour,info,remove); host.append(card);
+  });
+}
+function renderInventory() {
+  const host=$("inventoryGrid");
+  host.innerHTML="";
+  $("inventoryCount").textContent=`${inventory.length} ${inventory.length===1?"block":"blocks"}`;
+  $("inventoryEmpty").style.display=inventory.length?"none":"block";
+  inventory.forEach((item,index)=>{
+    const card=document.createElement("div"); card.className="inventory-item";
+    const colour=document.createElement("div"); colour.className="inventory-colour";
+    if(item.image){colour.style.backgroundImage=`url("${item.image}")`;colour.style.backgroundSize="contain";colour.style.backgroundRepeat="no-repeat";colour.style.backgroundPosition="center";colour.style.backgroundColor="#111813";}
+    else colour.style.background=item.color;
+    const info=document.createElement("div");
+    const name=document.createElement("div"); name.className="inventory-item-name"; name.textContent=item.name;
+    const hex=document.createElement("div"); hex.className="inventory-item-hex"; hex.textContent=item.color.toUpperCase();
+    info.append(name,hex);
+    const actions=document.createElement("div"); actions.className="inventory-item-actions";
+    const add=document.createElement("button"); add.textContent="＋ Add to Create Table";
+    add.disabled=buildTable.length>=8 || buildTable.some(b=>b.name===item.name && b.color===item.color);
+    add.onclick=()=>{
+      if(buildTable.length>=8){toast("The Create Table holds up to 8 blocks.");return;}
+      if(!buildTable.some(b=>b.name===item.name && b.color===item.color)){
+        buildTable.push({...item});renderInventory();toast(item.name+" added to Create Table!");
+      }
+    };
+    actions.append(add); card.append(colour,info,actions); host.append(card);
+  });
+  renderBuildTable();
+}
+
+function render() {
+  const host=$("swatches"); host.innerHTML="";
+  $("count").textContent=`${blocks.length} ${blocks.length===1?"block":"blocks"}`;
+  if (!blocks.length) host.innerHTML='<div class="empty">Your palette is empty.<br>Add blocks to your inventory, choose 4–8 in the Create Table, then create a palette.</div>';
+  if(blocks.length){
+    const mosaic=document.createElement("div"); mosaic.className="palette-mosaic";
+    blocks.forEach(block=>{
+      const tile=document.createElement("div"); tile.className="palette-mosaic-tile";
+      if(block.image){
+        const img=document.createElement("img"); img.src=block.image; img.alt=block.name; tile.append(img);
+      } else {
+        const fallback=document.createElement("div"); fallback.className="fallback"; fallback.style.background=block.color; tile.append(fallback);
+      }
+      mosaic.append(tile);
+    });
+    host.append(mosaic);
+  }
+  blocks.forEach((block,index)=>{
+    const card=document.createElement("article"); card.className="swatch";
+    const color=document.createElement("div"); color.className="swatch-color"; color.style.setProperty("--swatch",block.color);
+    const meta=document.createElement("div"); meta.className="swatch-meta";
+    const name=document.createElement("div"); name.className="swatch-name"; name.textContent=block.name;
+    const hex=document.createElement("div"); hex.className="swatch-hex"; hex.textContent=block.color.toUpperCase();
+    const tools=document.createElement("div"); tools.className="swatch-tools";
+    const edit=document.createElement("button"); edit.textContent="Edit"; edit.onclick=()=>editBlock(index);
+    const remove=document.createElement("button"); remove.textContent="Remove"; remove.className="remove";
+    remove.onclick=()=>{blocks.splice(index,1);render();};
+    tools.append(edit,remove); meta.append(name,hex,tools); card.append(color,meta); host.append(card);
+  });
+  renderInventory();
+}
+function editBlock(index) {
+  const b=blocks[index], name=prompt("Block name:",b.name);
+  if(name===null)return;
+  const color=prompt("Hex colour (#RRGGBB):",b.color);
+  if(color===null)return;
+  if(!name.trim()||!validHex(color.trim())){toast("Please enter a name and valid hex colour.");return;}
+  blocks[index]={name:name.trim(),color:color.trim()};render();
+}
+function addBlock() {
+  const name=$("blockName").value.trim(), color=$("hexInput").value.trim();
+  if(!name){toast("Give your block a name first.");$("blockName").focus();return;}
+  if(!validHex(color)){toast("Use a hex colour like #78A36B.");return;}
+  const item={name,color:color.toLowerCase()};
+  if(!inventory.some(b=>b.name===item.name && b.color===item.color)) inventory.push(item);
+  $("blockName").value=""; renderInventory(); toast("Block saved to inventory!");
+}
+$("blockColor").addEventListener("input",e=>{({h:hue,s:saturation,v:brightness}=hexToHsv(e.target.value));syncPicker();});
+$("addBlock").onclick=addBlock;
+
+$("clearBuildTable").onclick=()=>{
+  buildTable=[];
+  renderInventory();
+  toast("Create Table cleared!");
+};
+$("createPalette").onclick=()=>{
+  if(buildTable.length<4 || buildTable.length>8){
+    toast("Choose at least 4 and no more than 8 blocks first.");return;
+  }
+  blocks=buildTable.map(item=>({...item}));
+  $("paletteName").value="My Block Palette";
+  render();
+  toast("Texture palette created!");
+};
+$("blockName").addEventListener("keydown",e=>{if(e.key==="Enter")addBlock();});
+$("copyHex").onclick=async()=>{
+  const text=blocks.map(b=>b.color.toUpperCase()).join(", ");
+  try{await navigator.clipboard.writeText(text);toast("Hex codes copied!");}
+  catch{toast("Clipboard access unavailable in this browser.");}
+};
+$("sortColors").onclick=()=>{blocks.sort((a,b)=>a.color.localeCompare(b.color));render();};
+$("shuffle").onclick=()=>{for(let i=blocks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[blocks[i],blocks[j]]=[blocks[j],blocks[i]];}render();};
+$("clear").onclick=()=>{blocks=[];render();};
+$("importJson").onclick=()=>$("importFile").click();
+$("importFile").addEventListener("change", async e=>{
+  const file=e.target.files && e.target.files[0];
+  if(!file)return;
+  try {
+    const parsed=JSON.parse(await file.text());
+    if(!parsed || !Array.isArray(parsed.blocks) || parsed.blocks.length<4 || parsed.blocks.length>8 ||
+       !parsed.blocks.every(b=>b && typeof b.name==="string" && validHex(b.color))) {
+      throw new Error("A completed Blocked³ palette must contain 4 to 8 valid blocks.");
+    }
+    blocks=parsed.blocks.map(b=>({name:b.name,color:b.color.toLowerCase()}));
+    $("paletteName").value=typeof parsed.paletteName==="string" && parsed.paletteName.trim()
+      ? parsed.paletteName : file.name.replace(/\\.json$/i,"");
+    render();
+    toast("Palette imported!");
+  } catch(err) {
+    toast(err.message || "Could not import that palette.");
+  }
+  e.target.value="";
+});
+$("exportJson").onclick=()=>{
+  const data={app:"Blocked³",paletteName:$("paletteName").value.trim()||"My Palette",blocks};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=(data.paletteName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"block-palette")+".json";
+  a.click();URL.revokeObjectURL(url);toast("Palette exported!");
+};
+render();
+</script>
+</body>
+</html>
